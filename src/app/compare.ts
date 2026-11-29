@@ -43,12 +43,24 @@ export async function loadRevision(
   name: string,
 ): Promise<void> {
   const doc = await pdfjsLib.getDocument({ data: bytes.slice(), ...PDFJS_ASSET_URLS }).promise;
-  const page = 1;
-  const p = await doc.getPage(page);
-  const vp = p.getViewport({ scale: 1 });
-  compareState[slot] = { name, doc, page, pageW: vp.width, pageH: vp.height };
-  await renderCompare();
-  emit();
+  const previous = compareState[slot];
+  try {
+    const page = 1;
+    const p = await doc.getPage(page);
+    const vp = p.getViewport({ scale: 1 });
+    compareState[slot] = { name, doc, page, pageW: vp.width, pageH: vp.height };
+    await renderCompare();
+    emit();
+    if (previous && previous.doc !== doc) {
+      void previous.doc.destroy().catch((error) => console.error('Could not release replaced comparison PDF:', error));
+    }
+  } catch (error) {
+    compareState[slot] = previous;
+    try { await doc.destroy(); } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Comparison revision failed to load and its PDF could not be released.');
+    }
+    throw error;
+  }
 }
 
 async function rasterizeTo(
@@ -162,6 +174,16 @@ export async function enterCompare(defaultA: { bytes: Uint8Array; name: string }
 
 export function exitCompare(): void {
   compareState.active = false;
+  const revisions = [compareState.a, compareState.b];
+  compareState.a = null;
+  compareState.b = null;
+  compareState.offsetX = 0;
+  compareState.offsetY = 0;
+  for (const revision of revisions) {
+    if (revision) {
+      void revision.doc.destroy().catch((error) => console.error('Could not release comparison PDF:', error));
+    }
+  }
   emit();
 }
 

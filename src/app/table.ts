@@ -191,10 +191,24 @@ export function initTable(): void {
       recordTakeoffHistory();
       state.markups = state.markups.filter((m) => m.id !== id);
       for (const m of state.markups) {
+        let changed = false;
+        if (m.parentId === id) {
+          // Removing a parent promotes its children to top-level bill items.
+          delete m.parentId;
+          changed = true;
+        }
+        if (m.sourceId === id) {
+          // Freeze linked copies at the last geometry of their source before
+          // detaching them, so they remain valid independent measurements.
+          m.points = targetMarkup.points.map((point) => ({ ...point }));
+          delete m.sourceId;
+          changed = true;
+        }
         if (m.links?.some((link) => link.markupId === id)) {
           m.links = m.links.filter((link) => link.markupId !== id);
-          syncUpsertMarkup(m);
+          changed = true;
         }
+        if (changed) syncUpsertMarkup(m);
       }
       if (state.selectedId === id) state.selectedId = null;
       syncDeleteMarkup(id);
