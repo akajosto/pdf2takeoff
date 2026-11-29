@@ -9,6 +9,7 @@ export interface SessionRestoreTarget {
 export interface SessionRestoreSummary {
   restored: boolean;
   markupCount: number;
+  hasScaleOrViewport: boolean;
 }
 
 const MARKUP_TYPES: MarkupType[] = ['length', 'area', 'count', 'perimeter', 'volume', 'angle', 'note'];
@@ -51,7 +52,7 @@ export function restoreStoredSessionSnapshot(
   value: unknown,
   target: SessionRestoreTarget,
 ): SessionRestoreSummary {
-  if (!isRecord(value) || !Array.isArray(value.markups)) return { restored: false, markupCount: 0 };
+  if (!isRecord(value) || !Array.isArray(value.markups)) return { restored: false, markupCount: 0, hasScaleOrViewport: false };
 
   const markups = value.markups;
   if (!markups.every(isMarkup) || new Set(markups.map((m) => m.id)).size !== markups.length) {
@@ -80,5 +81,5 @@ export function restoreStoredSessionSnapshot(
   target.markups = markups;
   target.calibrations = new Map([...target.calibrations, ...calibrations]);
   target.viewports = viewports;
-  return { restored: true, markupCount: markups.length };
+  return { restored: true, markupCount: markups.length, hasScaleOrViewport: calibrations.length > 0 || viewports.length > 0 };
 }
