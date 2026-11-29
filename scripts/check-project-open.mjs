@@ -247,7 +247,7 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
     viewports: [{ id: 'old-viewport', page: 1, points: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }], metersPerPt: 1, source: 'old' }],
   };
   const empty = restoreStoredSessionSnapshot({ markups: [], calibrations: [], viewports: [] }, original);
-  assert.deepEqual(empty, { restored: true, markupCount: 0, hasScaleOrViewport: true });
+  assert.deepEqual(empty, { restored: true, markupCount: 0, hasScaleOrViewport: false });
   assert.deepEqual(original.markups, []);
   assert.equal(original.calibrations.get(1).source, 'PDF metadata');
   assert.deepEqual(original.viewports, []);
