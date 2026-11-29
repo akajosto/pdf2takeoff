@@ -113,6 +113,7 @@ async function openBytes(bytes: Uint8Array, name: string, notes: string[] = []):
   let previousLayers: ReturnType<typeof exportLayerState> | undefined;
   let resumeSession: ((committed?: boolean) => void) | null = null;
   let restored = 0;
+  let hasRestoredSession = false;
   let restoreKind = 'pdf';
   let openHint = '';
   let cleanupWarning = '';
@@ -123,16 +124,23 @@ async function openBytes(bytes: Uint8Array, name: string, notes: string[] = []):
       initialize: async () => {
         importLayerState(undefined);
         restored = await importMarkups();
-        if (!restored) { restored = await restoreSession(bytes); restoreKind = 'session'; }
+        if (!restored) {
+          const session = await restoreSession(bytes);
+          restored = session.markups;
+          hasRestoredSession = session.restored;
+          restoreKind = 'session';
+        }
       },
       prepareOverlay: () => { renderMarkups(); },
       beforeCommit: () => {
-        state.tool = restored ? 'pan' : 'calibrate';
+        const hasRestoredState = restored > 0 || hasRestoredSession;
+        state.tool = hasRestoredState ? 'pan' : 'calibrate';
         openHint = [
           restored ? (restoreKind === 'pdf'
             ? 'Restored ' + restored + ' markups from this PDF; calibrate the scale to see values'
             : 'Restored your last session: ' + restored + ' measurements, scale included')
-            : 'Calibrate the scale to start measuring (press C)',
+            : hasRestoredSession ? 'Restored your last session: scale and view settings'
+              : 'Calibrate the scale to start measuring (press C)',
           ...notes,
         ].join(' ');
         $('toolHint').textContent = openHint;
@@ -155,7 +163,7 @@ async function openBytes(bytes: Uint8Array, name: string, notes: string[] = []):
       },
       onCleanupError: (errors) => { cleanupWarning = 'Previous-document cleanup reported: ' + errors.map(String).join('; '); },
     } });
-    setTool(restored ? 'pan' : 'calibrate');
+    setTool(restored > 0 || hasRestoredSession ? 'pan' : 'calibrate');
     $('toolHint').textContent = openHint + (cleanupWarning ? ' · ' + cleanupWarning : '');
     window.scrollTo(0, 0);
     dropzone.classList.add('hidden');
