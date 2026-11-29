@@ -225,7 +225,7 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
     calibrations: [[2, { source: 'dimension', metersPerPt: 0.01 }]],
     viewports: [],
   }, target);
-  assert.deepEqual(scaleOnly, { restored: true, markupCount: 0 });
+  assert.deepEqual(scaleOnly, { restored: true, markupCount: 0, hasScaleOrViewport: true });
   assert.equal(target.calibrations.get(2).metersPerPt, 0.01);
   assert.equal(target.markups.length, 0);
 }
@@ -236,7 +236,7 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
     calibrations: [],
     viewports: [{ id: 'v1', page: 1, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], metersPerPt: 0.01, source: 'viewport scale' }],
   }, target);
-  assert.deepEqual(viewportOnly, { restored: true, markupCount: 0 });
+  assert.deepEqual(viewportOnly, { restored: true, markupCount: 0, hasScaleOrViewport: true });
   assert.equal(target.viewports.length, 1);
 }
 {
@@ -247,7 +247,7 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
     viewports: [{ id: 'old-viewport', page: 1, points: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }], metersPerPt: 1, source: 'old' }],
   };
   const empty = restoreStoredSessionSnapshot({ markups: [], calibrations: [], viewports: [] }, original);
-  assert.deepEqual(empty, { restored: true, markupCount: 0 });
+  assert.deepEqual(empty, { restored: true, markupCount: 0, hasScaleOrViewport: true });
   assert.deepEqual(original.markups, []);
   assert.equal(original.calibrations.get(1).source, 'PDF metadata');
   assert.deepEqual(original.viewports, []);
@@ -259,7 +259,7 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
     calibrations: [[0, { source: 'bad page', metersPerPt: 0.01 }], [1, { source: 'bad scale', metersPerPt: 0 }]],
     viewports: [],
   }, target);
-  assert.deepEqual(summary, { restored: false, markupCount: 0 });
+  assert.deepEqual(summary, { restored: false, markupCount: 0, hasScaleOrViewport: false });
   assert.equal(target.calibrations.size, 0);
 }
 
@@ -271,7 +271,7 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
     calibrations: [[2, { source: 'dimension', metersPerPt: 0.01 }]],
     viewports: [],
   }, original);
-  assert.deepEqual(malformed, { restored: false, markupCount: 0 });
+  assert.deepEqual(malformed, { restored: false, markupCount: 0, hasScaleOrViewport: false });
   assert.equal(original.calibrations.get(1).source, 'old');
   assert.equal(original.calibrations.has(2), false);
 }
@@ -282,7 +282,7 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
     calibrations: [[1, { source: 'a', metersPerPt: 1 }], [1, { source: 'b', metersPerPt: 2 }]],
     viewports: [],
   }, target);
-  assert.deepEqual(duplicatePages, { restored: false, markupCount: 0 });
+  assert.deepEqual(duplicatePages, { restored: false, markupCount: 0, hasScaleOrViewport: false });
   assert.equal(target.calibrations.size, 0);
 }
 
@@ -294,7 +294,7 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
     calibrations: [[2, { source: 'saved session', metersPerPt: 0.01 }]],
     viewports: [],
   }, target);
-  assert.deepEqual(restored, { restored: true, markupCount: 0 });
+  assert.deepEqual(restored, { restored: true, markupCount: 0, hasScaleOrViewport: true });
   assert.equal(target.calibrations.get(1).source, 'PDF metadata');
   assert.equal(target.calibrations.get(2).source, 'saved session');
 }
