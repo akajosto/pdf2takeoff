@@ -279,4 +279,17 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
   assert.equal(target.calibrations.size, 0);
 }
 
+
+{
+  const target = { markups: [], calibrations: new Map([[1, { source: 'PDF metadata', metersPerPt: 0.02 }]]), viewports: [] };
+  const restored = restoreStoredSessionSnapshot({
+    markups: [],
+    calibrations: [[2, { source: 'saved session', metersPerPt: 0.01 }]],
+    viewports: [],
+  }, target);
+  assert.deepEqual(restored, { restored: true, markupCount: 0 });
+  assert.equal(target.calibrations.get(1).source, 'PDF metadata');
+  assert.equal(target.calibrations.get(2).source, 'saved session');
+}
+
 console.log('PASS: project validation, PDF candidate transactions, and session restoration checks');
