@@ -74,9 +74,9 @@ export function restoreStoredSessionSnapshot(
     return { restored: false, markupCount: 0 };
   }
   const viewports = rawViewports as Viewport[];
-  const restored = markups.length > 0 || calibrations.length > 0 || viewports.length > 0;
-  if (!restored) return { restored: false, markupCount: 0 };
-
+  // A valid stored snapshot is authoritative even when it contains zero
+  // measurements, scales, or viewports. An intentionally empty takeoff must
+  // clear older annotations embedded in the PDF rather than resurrect them.
   target.markups = markups;
   target.calibrations = new Map([...target.calibrations, ...calibrations]);
   target.viewports = viewports;
