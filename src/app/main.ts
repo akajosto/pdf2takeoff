@@ -123,11 +123,14 @@ async function openBytes(bytes: Uint8Array, name: string, notes: string[] = []):
       captureRollback: () => { previousLayers = exportLayerState(); resumeSession = pauseSessionUpdates(); },
       initialize: async () => {
         importLayerState(undefined);
+        // Import embedded PDF markups first, then let a saved local session
+        // supersede them when one exists. This preserves the latest takeoff
+        // edits even when the PDF itself already contains older annotations.
         restored = await importMarkups();
-        if (!restored) {
-          const session = await restoreSession(bytes);
+        const session = await restoreSession(bytes);
+        if (session.restored) {
           restored = session.markups;
-          hasRestoredSession = session.restored;
+          hasRestoredSession = true;
           restoreKind = 'session';
         }
       },
