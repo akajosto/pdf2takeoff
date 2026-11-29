@@ -1,11 +1,6 @@
-import type { Markup, Calibration } from '../engine/types';
+import type { Markup, Calibration, MarkupType, Pt } from '../engine/types';
 import type { Viewport } from '../engine/viewports';
 
-export interface StoredSessionSnapshot {
-  markups: Markup[];
-  calibrations: [number, Calibration][];
-  viewports?: Viewport[];
-}
 export interface SessionRestoreTarget {
   markups: Markup[];
   calibrations: Map<number, Calibration>;
@@ -16,28 +11,69 @@ export interface SessionRestoreSummary {
   markupCount: number;
 }
 
+const MARKUP_TYPES: MarkupType[] = ['length', 'area', 'count', 'perimeter', 'volume', 'angle', 'note'];
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+function isPage(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+function isPoint(value: unknown): value is Pt {
+  return isRecord(value) && typeof value.x === 'number' && Number.isFinite(value.x) &&
+    typeof value.y === 'number' && Number.isFinite(value.y);
 }
 function isCalibration(value: unknown): value is Calibration {
   return isRecord(value) && typeof value.source === 'string' &&
     typeof value.metersPerPt === 'number' && Number.isFinite(value.metersPerPt) && value.metersPerPt > 0;
 }
+function isMarkup(value: unknown): value is Markup {
+  if (!isRecord(value) || typeof value.id !== 'string' || !value.id ||
+      !isPage(value.page) || typeof value.label !== 'string' ||
+      typeof value.createdAt !== 'number' || !Number.isFinite(value.createdAt) ||
+      !MARKUP_TYPES.includes(value.type as MarkupType) ||
+      !Array.isArray(value.points) || !value.points.every(isPoint)) return false;
+  const minimum = value.type === 'length' ? 2 :
+    ['area', 'perimeter', 'volume', 'angle'].includes(String(value.type)) ? 3 : 1;
+  return value.points.length >= minimum &&
+    (value.calibration === undefined || isCalibration(value.calibration));
+}
+function isViewport(value: unknown): value is Viewport {
+  return isRecord(value) && typeof value.id === 'string' && !!value.id &&
+    isPage(value.page) && Array.isArray(value.points) && value.points.length >= 3 &&
+    value.points.every(isPoint) && isCalibration({ source: value.source, metersPerPt: value.metersPerPt });
+}
 
-/** Restore any meaningful saved drawing state, including scale-only sessions. */
+/** Restore any meaningful saved drawing state, including scale-only sessions.
+ * Invalid snapshots are ignored atomically rather than partially applied.
+ */
 export function restoreStoredSessionSnapshot(
   value: unknown,
   target: SessionRestoreTarget,
 ): SessionRestoreSummary {
   if (!isRecord(value) || !Array.isArray(value.markups)) return { restored: false, markupCount: 0 };
 
-  const markups = value.markups as Markup[];
-  const calibrations = Array.isArray(value.calibrations)
-    ? value.calibrations.filter((entry): entry is [number, Calibration] =>
-        Array.isArray(entry) && entry.length === 2 &&
-        typeof entry[0] === 'number' && Number.isSafeInteger(entry[0]) && entry[0] > 0 && isCalibration(entry[1]))
-    : [];
-  const viewports = Array.isArray(value.viewports) ? value.viewports as Viewport[] : [];
+  const markups = value.markups;
+  if (!markups.every(isMarkup) || new Set(markups.map((m) => m.id)).size !== markups.length) {
+    return { restored: false, markupCount: 0 };
+  }
+
+  const rawCalibrations = value.calibrations === undefined ? [] : value.calibrations;
+  if (!Array.isArray(rawCalibrations) || !rawCalibrations.every((entry) =>
+    Array.isArray(entry) && entry.length === 2 && isPage(entry[0]) && isCalibration(entry[1]))) {
+    return { restored: false, markupCount: 0 };
+  }
+  const calibrations = rawCalibrations as [number, Calibration][];
+  if (new Set(calibrations.map(([page]) => page)).size !== calibrations.length) {
+    return { restored: false, markupCount: 0 };
+  }
+
+  const rawViewports = value.viewports === undefined ? [] : value.viewports;
+  if (!Array.isArray(rawViewports) || !rawViewports.every(isViewport) ||
+      new Set(rawViewports.map((v) => v.id)).size !== rawViewports.length) {
+    return { restored: false, markupCount: 0 };
+  }
+  const viewports = rawViewports as Viewport[];
   const restored = markups.length > 0 || calibrations.length > 0 || viewports.length > 0;
   if (!restored) return { restored: false, markupCount: 0 };
 
