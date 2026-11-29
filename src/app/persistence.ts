@@ -6,6 +6,7 @@ import { state, type Markup, type Calibration, type ToolPreset } from './state';
 import type { CustomColumn } from '../engine/export';
 import type { Viewport } from '../engine/viewports';
 import { fileHash } from '../engine/export';
+import { restoreStoredSessionSnapshot } from './session-snapshot';
 
 const DB_NAME = 'pdf2takeoff-sessions';
 const STORE = 'sessions';
@@ -80,26 +81,21 @@ async function save(generation: number): Promise<void> {
 }
 
 /** Restore a previous session for these exact bytes. Returns markups restored. */
-export async function restoreSession(bytes: Uint8Array): Promise<number> {
+export interface SessionRestoreResult { restored: boolean; markups: number; }
+
+export async function restoreSession(bytes: Uint8Array): Promise<SessionRestoreResult> {
   const db = await openDb();
-  if (!db) return 0;
+  if (!db) return { restored: false, markups: 0 };
   return new Promise((resolve) => {
     try {
       const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(fileHash(bytes));
       req.onsuccess = () => {
-        const s = req.result as StoredSession | undefined;
-        if (!s || !Array.isArray(s.markups) || s.markups.length === 0) {
-          resolve(0);
-          return;
-        }
-        state.markups = s.markups;
-        state.calibrations = new Map(s.calibrations ?? []);
-        state.viewports = Array.isArray(s.viewports) ? s.viewports : [];
-        resolve(s.markups.length);
+        const summary = restoreStoredSessionSnapshot(req.result, state);
+        resolve({ restored: summary.restored, markups: summary.markupCount });
       };
-      req.onerror = () => resolve(0);
+      req.onerror = () => resolve({ restored: false, markups: 0 });
     } catch {
-      resolve(0);
+      resolve({ restored: false, markups: 0 });
     }
   });
 }
