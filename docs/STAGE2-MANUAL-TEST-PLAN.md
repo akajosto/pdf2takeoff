@@ -41,6 +41,8 @@ With a known good drawing already open, attempt each invalid project and verify 
 - [ ] Verify the loading indicator and workspace interaction lock always clear after success and failure.
 - [ ] Verify previous-document cleanup errors are reported as warnings while the newly committed drawing remains interactive.
 - [ ] Enter comparison mode repeatedly, replace each revision, exit, and open a different project; verify the new comparison starts cleanly and old revision PDFs are released.
+- [ ] Close a project while comparison mode is active; verify comparison documents, the primary PDF, live session, and take-off state are all cleared.
+- [ ] Simulate PDF.js document-destroy failure during close; verify the workspace still returns to a clean landing state and reports the cleanup warning.
 
 ## 5. Session and persistence
 
