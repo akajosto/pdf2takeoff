@@ -274,10 +274,19 @@ async function openProject(file: File): Promise<void> {
 
 async function closeProject(): Promise<void> {
   if (!hasDoc()) return;
+  if (isPdfReplacementInProgress()) {
+    $('toolHint').textContent = 'Wait for the drawing replacement to finish before closing the project.';
+    return;
+  }
   if (!window.confirm('Close this project? Save it first if you want to keep your latest changes.')) return;
-  await closePdf();
-  stopSession();
-  clearTakeoffHistory();
+
+  cancelScheduledSave();
+  const cleanupErrors: unknown[] = [];
+  try { exitCompare(); } catch (error) { cleanupErrors.push(error); }
+  // closePdf detaches the document before reporting resource-cleanup errors.
+  // Always clear the matching application state even if PDF.js reports one.
+  try { await closePdf(); } catch (error) { cleanupErrors.push(error); }
+
   state.fileName = '';
   state.fileBytes = null;
   state.pageCount = 0;
@@ -292,7 +301,12 @@ async function closeProject(): Promise<void> {
   state.selectedId = null;
   state.focusLabel = null;
   state.activePreset = null;
+  try { stopSession(); } catch (error) { cleanupErrors.push(error); }
+  try { clearTakeoffHistory(); } catch (error) { cleanupErrors.push(error); }
   setTool('pan');
+  $('toolHint').textContent = cleanupErrors.length
+    ? 'Project closed. Resource cleanup reported: ' + cleanupErrors.map(String).join('; ')
+    : 'Project closed.';
   emit();
 }
 
