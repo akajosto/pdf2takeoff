@@ -93,9 +93,9 @@ export async function restoreSession(bytes: Uint8Array): Promise<SessionRestoreR
         const summary = restoreStoredSessionSnapshot(req.result, state);
         resolve({ restored: summary.restored, markups: summary.markupCount, hasScaleOrViewport: summary.hasScaleOrViewport });
       };
-      req.onerror = () => resolve({ restored: false, markups: 0 });
+      req.onerror = () => resolve({ restored: false, markups: 0, hasScaleOrViewport: false });
     } catch {
-      resolve({ restored: false, markups: 0 });
+      resolve({ restored: false, markups: 0, hasScaleOrViewport: false });
     }
   });
 }
