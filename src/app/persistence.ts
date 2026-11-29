@@ -81,17 +81,17 @@ async function save(generation: number): Promise<void> {
 }
 
 /** Restore a previous session for these exact bytes. Returns markups restored. */
-export interface SessionRestoreResult { restored: boolean; markups: number; }
+export interface SessionRestoreResult { restored: boolean; markups: number; hasScaleOrViewport: boolean; }
 
 export async function restoreSession(bytes: Uint8Array): Promise<SessionRestoreResult> {
   const db = await openDb();
-  if (!db) return { restored: false, markups: 0 };
+  if (!db) return { restored: false, markups: 0, hasScaleOrViewport: false };
   return new Promise((resolve) => {
     try {
       const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(fileHash(bytes));
       req.onsuccess = () => {
         const summary = restoreStoredSessionSnapshot(req.result, state);
-        resolve({ restored: summary.restored, markups: summary.markupCount });
+        resolve({ restored: summary.restored, markups: summary.markupCount, hasScaleOrViewport: summary.hasScaleOrViewport });
       };
       req.onerror = () => resolve({ restored: false, markups: 0 });
     } catch {
