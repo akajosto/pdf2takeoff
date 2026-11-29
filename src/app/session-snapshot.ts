@@ -78,7 +78,7 @@ export function restoreStoredSessionSnapshot(
   if (!restored) return { restored: false, markupCount: 0 };
 
   target.markups = markups;
-  target.calibrations = new Map(calibrations);
+  target.calibrations = new Map([...target.calibrations, ...calibrations]);
   target.viewports = viewports;
   return { restored: true, markupCount: markups.length };
 }
