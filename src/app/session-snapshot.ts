@@ -35,7 +35,7 @@ export function restoreStoredSessionSnapshot(
   const calibrations = Array.isArray(value.calibrations)
     ? value.calibrations.filter((entry): entry is [number, Calibration] =>
         Array.isArray(entry) && entry.length === 2 &&
-        Number.isSafeInteger(entry[0]) && entry[0] > 0 && isCalibration(entry[1]))
+        typeof entry[0] === 'number' && Number.isSafeInteger(entry[0]) && entry[0] > 0 && isCalibration(entry[1]))
     : [];
   const viewports = Array.isArray(value.viewports) ? value.viewports as Viewport[] : [];
   const restored = markups.length > 0 || calibrations.length > 0 || viewports.length > 0;
