@@ -40,6 +40,7 @@ With a known good drawing already open, attempt each invalid project and verify 
 - [ ] Force rollback rendering/restoration failure. Confirm the error is explicit and the UI does not claim that rollback succeeded.
 - [ ] Verify the loading indicator and workspace interaction lock always clear after success and failure.
 - [ ] Verify previous-document cleanup errors are reported as warnings while the newly committed drawing remains interactive.
+- [ ] Enter comparison mode repeatedly, replace each revision, exit, and open a different project; verify the new comparison starts cleanly and old revision PDFs are released.
 
 ## 5. Session and persistence
 
@@ -47,6 +48,8 @@ With a known good drawing already open, attempt each invalid project and verify 
 - [ ] Complete a replacement. Confirm the old session stops and remote changes from the old drawing are not applied to the new drawing.
 - [ ] Confirm autosave stores only the committed drawing/take-off, not a transient partially opened candidate.
 - [ ] Refresh and reopen the same PDF; confirm the expected saved session is restored.
+- [ ] Delete every measurement from a PDF that contains embedded pdf2takeoff annotations, wait for autosave, then reopen it; the deleted measurements must stay deleted.
+- [ ] Confirm an intentionally empty saved takeoff does not force Pan mode when no scale or viewport was saved; scale-only and viewport-only sessions should still restore into Pan mode.
 
 ## 6. Release gate
 
