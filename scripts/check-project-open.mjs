@@ -6,6 +6,7 @@ import {
   openPdfTask,
 } from '../src/app/pdf-candidate.ts';
 import { decodeProjectFile, openProjectText, validateProjectPageReferences } from '../src/app/project-file.ts';
+import { restoreStoredSessionSnapshot } from '../src/app/session-snapshot.ts';
 
 const pdfBytes = Buffer.from('%PDF-1.7\nminimal fixture').toString('base64');
 const markup = { id: 'm1', page: 1, type: 'count', label: 'Door', points: [{ x: 1, y: 2 }], createdAt: 1 };
@@ -216,4 +217,43 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
   await assert.rejects(() => awaitPdfRenderTask(task, () => { released = true; }), /render failed/);
   assert.equal(released, true);
 }
-console.log('PASS: project validation and PDF candidate transaction checks');
+
+{
+  const target = { markups: [], calibrations: new Map(), viewports: [] };
+  const scaleOnly = restoreStoredSessionSnapshot({
+    markups: [],
+    calibrations: [[2, { source: 'dimension', metersPerPt: 0.01 }]],
+    viewports: [],
+  }, target);
+  assert.deepEqual(scaleOnly, { restored: true, markupCount: 0 });
+  assert.equal(target.calibrations.get(2).metersPerPt, 0.01);
+  assert.equal(target.markups.length, 0);
+}
+{
+  const target = { markups: [], calibrations: new Map(), viewports: [] };
+  const viewportOnly = restoreStoredSessionSnapshot({
+    markups: [],
+    calibrations: [],
+    viewports: [{ id: 'v1' }],
+  }, target);
+  assert.deepEqual(viewportOnly, { restored: true, markupCount: 0 });
+  assert.equal(target.viewports.length, 1);
+}
+{
+  const original = { markups: [], calibrations: new Map([[1, { source: 'old', metersPerPt: 1 }]]), viewports: [] };
+  const empty = restoreStoredSessionSnapshot({ markups: [], calibrations: [], viewports: [] }, original);
+  assert.deepEqual(empty, { restored: false, markupCount: 0 });
+  assert.equal(original.calibrations.get(1).source, 'old');
+}
+{
+  const target = { markups: [], calibrations: new Map(), viewports: [] };
+  const summary = restoreStoredSessionSnapshot({
+    markups: [],
+    calibrations: [[0, { source: 'bad page', metersPerPt: 0.01 }], [1, { source: 'bad scale', metersPerPt: 0 }]],
+    viewports: [],
+  }, target);
+  assert.deepEqual(summary, { restored: false, markupCount: 0 });
+  assert.equal(target.calibrations.size, 0);
+}
+
+console.log('PASS: project validation, PDF candidate transactions, and session restoration checks');
