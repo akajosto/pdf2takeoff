@@ -234,7 +234,7 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
   const viewportOnly = restoreStoredSessionSnapshot({
     markups: [],
     calibrations: [],
-    viewports: [{ id: 'v1' }],
+    viewports: [{ id: 'v1', page: 1, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], metersPerPt: 0.01, source: 'viewport scale' }],
   }, target);
   assert.deepEqual(viewportOnly, { restored: true, markupCount: 0 });
   assert.equal(target.viewports.length, 1);
@@ -253,6 +253,29 @@ assert.throws(() => decodeProjectFile(JSON.stringify({ ...validProject, layerSta
     viewports: [],
   }, target);
   assert.deepEqual(summary, { restored: false, markupCount: 0 });
+  assert.equal(target.calibrations.size, 0);
+}
+
+
+{
+  const original = { markups: [], calibrations: new Map([[1, { source: 'old', metersPerPt: 1 }]]), viewports: [] };
+  const malformed = restoreStoredSessionSnapshot({
+    markups: [{ id: 'broken', page: 1 }],
+    calibrations: [[2, { source: 'dimension', metersPerPt: 0.01 }]],
+    viewports: [],
+  }, original);
+  assert.deepEqual(malformed, { restored: false, markupCount: 0 });
+  assert.equal(original.calibrations.get(1).source, 'old');
+  assert.equal(original.calibrations.has(2), false);
+}
+{
+  const target = { markups: [], calibrations: new Map(), viewports: [] };
+  const duplicatePages = restoreStoredSessionSnapshot({
+    markups: [],
+    calibrations: [[1, { source: 'a', metersPerPt: 1 }], [1, { source: 'b', metersPerPt: 2 }]],
+    viewports: [],
+  }, target);
+  assert.deepEqual(duplicatePages, { restored: false, markupCount: 0 });
   assert.equal(target.calibrations.size, 0);
 }
 
