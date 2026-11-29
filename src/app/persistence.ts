@@ -80,7 +80,7 @@ async function save(generation: number): Promise<void> {
   }
 }
 
-/** Restore a previous session for these exact bytes. Returns markups restored. */
+/** Restore the authoritative saved session for these exact bytes, including an empty takeoff. */
 export interface SessionRestoreResult { restored: boolean; markups: number; hasScaleOrViewport: boolean; }
 
 export async function restoreSession(bytes: Uint8Array): Promise<SessionRestoreResult> {
