@@ -56,23 +56,23 @@ export function restoreStoredSessionSnapshot(
 
   const markups = value.markups;
   if (!markups.every(isMarkup) || new Set(markups.map((m) => m.id)).size !== markups.length) {
-    return { restored: false, markupCount: 0 };
+    return { restored: false, markupCount: 0, hasScaleOrViewport: false };
   }
 
   const rawCalibrations = value.calibrations === undefined ? [] : value.calibrations;
   if (!Array.isArray(rawCalibrations) || !rawCalibrations.every((entry) =>
     Array.isArray(entry) && entry.length === 2 && isPage(entry[0]) && isCalibration(entry[1]))) {
-    return { restored: false, markupCount: 0 };
+    return { restored: false, markupCount: 0, hasScaleOrViewport: false };
   }
   const calibrations = rawCalibrations as [number, Calibration][];
   if (new Set(calibrations.map(([page]) => page)).size !== calibrations.length) {
-    return { restored: false, markupCount: 0 };
+    return { restored: false, markupCount: 0, hasScaleOrViewport: false };
   }
 
   const rawViewports = value.viewports === undefined ? [] : value.viewports;
   if (!Array.isArray(rawViewports) || !rawViewports.every(isViewport) ||
       new Set(rawViewports.map((v) => v.id)).size !== rawViewports.length) {
-    return { restored: false, markupCount: 0 };
+    return { restored: false, markupCount: 0, hasScaleOrViewport: false };
   }
   const viewports = rawViewports as Viewport[];
   // A valid stored snapshot is authoritative even when it contains zero
